@@ -184,6 +184,9 @@
 
   /* Features */
   .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:34px}
+  /* The capture-ways grid holds four cards — lay them 2×2 on desktop (mobile
+     still collapses to one column via the max-width:820px rule below). */
+  @media (min-width:821px){ .grid.four{grid-template-columns:repeat(2,1fr)} }
   .feature{
     background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:24px;
     transition:transform .25s var(--ease), border-color .25s ease, box-shadow .25s ease;
@@ -375,11 +378,11 @@
 <!-- CAPTURE MODES (both shipped) -->
 <section id="annotate" style="background:var(--bg2); border-top:1px solid var(--line); border-bottom:1px solid var(--line)">
   <div class="wrap">
-    <p class="eyebrow">Three ways to capture</p>
-    <h2>Snap it, crop it, or mark it up</h2>
-    <p class="section-lede">Three hotkeys — a silent full-screen grab, a quick annotate, or crop a region and mark it up.</p>
+    <p class="eyebrow">Four ways to capture</p>
+    <h2>Snap it, crop it, combine it, or mark it up</h2>
+    <p class="section-lede">Four hotkeys — a silent full-screen grab, a quick annotate, crop a region and mark it up, or stitch crops into one before/after strip.</p>
 
-    <div class="grid" style="margin-top:30px">
+    <div class="grid four" style="margin-top:30px">
       <div class="panel">
         <h3 style="margin-top:0">⚡ Quick capture <span style="color:var(--faint);font-weight:500;font-size:.85rem">· ⌃⇧C</span></h3>
         <p style="color:var(--muted); margin:.3em 0 0">
@@ -415,6 +418,21 @@
           <span style="font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:.3em .8em">Annotate</span>
           <span style="font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:.3em .8em">Crop Again</span>
           <span style="font-size:.8rem;color:var(--accent2);border:1px solid #25402f;border-radius:999px;padding:.3em .8em">Save on close</span>
+        </div>
+      </div>
+      <div class="panel" style="border-color:#3a3350">
+        <h3 style="color:#c9b6ff; margin-top:0">🪄 Crop &amp; Combine <span style="color:var(--faint);font-weight:500;font-size:.85rem">· ⌃⌘S</span></h3>
+        <p style="color:var(--muted); margin:.3em 0 1em">
+          Build a <b>before / after</b> in one keystroke. Drag-select a region, then hit
+          <b>Crop Again</b> to grab another — it's appended <b>right next to it</b>, auto-aligned to the
+          same height with a divider. Annotate across the whole strip (run an arrow from "before" into
+          "after"), then <b>Done</b> saves the combined image and copies it. No image editor needed.
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <span style="font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:.3em .8em">Crop</span>
+          <span style="font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:.3em .8em">Crop Again → right</span>
+          <span style="font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:.3em .8em">Annotate across</span>
+          <span style="font-size:.8rem;color:var(--accent2);border:1px solid #25402f;border-radius:999px;padding:.3em .8em">Before / after</span>
         </div>
       </div>
     </div>

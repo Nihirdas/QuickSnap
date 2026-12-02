@@ -19,6 +19,9 @@ final class Preferences {
         static let cropKeyCode = "cropHotKeyCode"
         static let cropModifiers = "cropHotKeyModifiers"
         static let cropDisplay = "cropHotKeyDisplay"
+        static let combineKeyCode = "combineHotKeyCode"
+        static let combineModifiers = "combineHotKeyModifiers"
+        static let combineDisplay = "combineHotKeyDisplay"
     }
 
     // MARK: - Save folder
@@ -125,5 +128,37 @@ final class Preferences {
     var cropShortcutDisplay: String {
         get { defaults.string(forKey: Key.cropDisplay) ?? "⌃⌘A" }
         set { defaults.set(newValue, forKey: Key.cropDisplay) }
+    }
+
+    // MARK: - Crop & Combine hotkey — defaults to ⌃⌘S
+    //
+    // Crop a region, then keep pressing "Crop Again" to append more regions to
+    // the right into one before/after strip, annotate, and save (see CombineEditor).
+    // ⌃⌘S parallels crop's ⌃⌘A and isn't claimed by the system (plain ⌘S is
+    // app-local Save, never a global shortcut).
+
+    var combineKeyCode: UInt32 {
+        get {
+            guard defaults.object(forKey: Key.combineKeyCode) != nil else {
+                return UInt32(kVK_ANSI_S)
+            }
+            return UInt32(defaults.integer(forKey: Key.combineKeyCode))
+        }
+        set { defaults.set(Int(newValue), forKey: Key.combineKeyCode) }
+    }
+
+    var combineCarbonModifiers: UInt32 {
+        get {
+            guard defaults.object(forKey: Key.combineModifiers) != nil else {
+                return UInt32(controlKey | cmdKey)
+            }
+            return UInt32(defaults.integer(forKey: Key.combineModifiers))
+        }
+        set { defaults.set(Int(newValue), forKey: Key.combineModifiers) }
+    }
+
+    var combineShortcutDisplay: String {
+        get { defaults.string(forKey: Key.combineDisplay) ?? "⌃⌘S" }
+        set { defaults.set(newValue, forKey: Key.combineDisplay) }
     }
 }

@@ -165,6 +165,10 @@ final class AnnotationCanvasView: NSView, NSTextFieldDelegate {
         if !annotations.isEmpty { annotations.removeLast(); needsDisplay = true }
     }
 
+    /// Commit any in-progress text box. Used before the canvas is resized or the
+    /// screen is re-captured (Crop & Combine), so a half-typed note isn't lost.
+    func commitPendingText() { commitActiveText() }
+
     /// Flatten the screenshot + marks into a PNG at the canvas's backing resolution.
     func flattenedPNG() -> Data? {
         commitActiveText()

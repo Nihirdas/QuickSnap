@@ -24,6 +24,12 @@ bar and waits for the shortcut.
   it to the clipboard, no button needed. The raw crop is saved the moment you
   select it too, and **Crop Again** lets you re-pick the region. The editor floats
   on top so it isn't lost behind your other windows.
+- **Crop & Combine** (`⌃⌘S`, rebindable) → build a side-by-side strip, one crop at
+  a time. Drag-select a region, then hit **Crop Again** to grab another — it's
+  appended to the right, auto-aligned to the same height with a divider. Perfect
+  for **before / after** shots. Annotate across the whole strip (draw an arrow from
+  "before" into "after"), then **Done** saves the combined image and copies it to
+  the clipboard.
 - **Choose your folder** — Desktop, Downloads, or any folder, from Settings.
 - A silent haptic tap confirms each capture (on Force Touch trackpads).
 - Menu-bar only — lightweight, no Dock icon, no dependencies.
@@ -62,8 +68,8 @@ bundle, then ad-hoc code-signs it.
 Open **Settings…** from the menu-bar menu to:
 
 - choose the save folder (Desktop / Downloads / any folder), and
-- record shortcuts for all three actions (Save & Copy, Annotate, Crop & Annotate) —
-  click a field and press your combination.
+- record shortcuts for all four actions (Save & Copy, Annotate, Crop & Annotate,
+  Crop & Combine) — click a field and press your combination.
 
 ## Uninstall
 
@@ -111,6 +117,7 @@ A small, dependency-free Swift package. The interesting pieces:
 
 - [x] **Annotate mode** — second hotkey opens a quick editor (arrow, box, circle, text) → **Save & Copy**
 - [x] **Crop & Annotate** — drag-select a region, annotate, auto-save + copy on close (`⌃⌘A`)
+- [x] **Crop & Combine** — stitch crops into one before/after strip, annotate, save (`⌃⌘S`)
 - [x] Windows version — see [`windows/`](windows/) (beta)
 - [ ] Window capture (click a window to grab just it)
 - [ ] Launch at login

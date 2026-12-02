@@ -11,11 +11,12 @@ final class SettingsWindowController: NSWindowController {
     private let recorder = RecorderView()
     private let annotateRecorder = RecorderView()
     private let cropRecorder = RecorderView()
+    private let combineRecorder = RecorderView()
 
     init(onChange: @escaping () -> Void) {
         self.onChange = onChange
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 460, height: 430),
+            contentRect: NSRect(x: 0, y: 0, width: 460, height: 500),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -80,13 +81,24 @@ final class SettingsWindowController: NSWindowController {
         }
         configureRecorder(cropRecorder)
 
+        let combineHeading = label("Crop & Combine shortcut", font: .boldSystemFont(ofSize: 13))
+        combineRecorder.display = Preferences.shared.combineShortcutDisplay
+        combineRecorder.onCapture = { [weak self] keyCode, modifiers, text in
+            Preferences.shared.combineKeyCode = keyCode
+            Preferences.shared.combineCarbonModifiers = modifiers
+            Preferences.shared.combineShortcutDisplay = text
+            self?.onChange()
+        }
+        configureRecorder(combineRecorder)
+
         let caption = label("Click a field, then press your combination (include ⌘, ⌥ or ⌃).",
                             font: .systemFont(ofSize: 11))
         caption.textColor = .secondaryLabelColor
 
         let stack = NSStackView(views: [title, saveHeading, folderRow, shortcutHeading, recorder,
                                         annotateHeading, annotateRecorder,
-                                        cropHeading, cropRecorder, caption])
+                                        cropHeading, cropRecorder,
+                                        combineHeading, combineRecorder, caption])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 10

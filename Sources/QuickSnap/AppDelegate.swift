@@ -7,9 +7,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let captureHotKey = HotKey(id: 1)
     private let annotateHotKey = HotKey(id: 2)
     private let cropHotKey = HotKey(id: 3)
+    private let combineHotKey = HotKey(id: 4)
     private var settingsController: SettingsWindowController?
     private var annotateEditor: AnnotationEditorWindowController?
     private var cropController: CropSelectionController?
+    private var combineEditor: CombineEditorWindowController?
     private var isCropping = false
 
     /// The normal menu-bar icon. Kept as the single source of truth so the brief
@@ -57,6 +59,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         cropAnnotate.target = self
         menu.addItem(cropAnnotate)
 
+        let combine = NSMenuItem(title: "Crop & Combine…",
+                                 action: #selector(combineShots),
+                                 keyEquivalent: "")
+        combine.target = self
+        menu.addItem(combine)
+
         menu.addItem(.separator())
 
         // "Save To" submenu with the two common folders + a custom picker.
@@ -99,6 +107,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         cropShortcut.isEnabled = false
         menu.addItem(cropShortcut)
 
+        let combineShortcut = NSMenuItem(title: "Crop & Combine: \(Preferences.shared.combineShortcutDisplay)",
+                                         action: nil, keyEquivalent: "")
+        combineShortcut.isEnabled = false
+        menu.addItem(combineShortcut)
+
         let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
@@ -125,6 +138,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func cropAnnotate() {
         triggerCropAnnotate()
+    }
+
+    @objc private func combineShots() {
+        triggerCombine()
     }
 
     @objc private func selectFolder(_ sender: NSMenuItem) {
@@ -178,10 +195,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let cropOK = cropHotKey.register(keyCode: Preferences.shared.cropKeyCode,
                                          carbonModifiers: Preferences.shared.cropCarbonModifiers)
 
+        combineHotKey.onFire = { [weak self] in self?.triggerCombine() }
+        let combineOK = combineHotKey.register(keyCode: Preferences.shared.combineKeyCode,
+                                               carbonModifiers: Preferences.shared.combineCarbonModifiers)
+
         var failures: [String] = []
         if !captureOK { failures.append("Save & Copy — \(Preferences.shared.shortcutDisplay)") }
         if !annotateOK { failures.append("Annotate — \(Preferences.shared.annotateShortcutDisplay)") }
         if !cropOK { failures.append("Crop & Annotate — \(Preferences.shared.cropShortcutDisplay)") }
+        if !combineOK { failures.append("Crop & Combine — \(Preferences.shared.combineShortcutDisplay)") }
         if !failures.isEmpty { warnRegistrationFailed(failures) }
     }
 
@@ -297,6 +319,84 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } catch {
                 self.isCropping = false
                 self.showCaptureError(error)
+            }
+        }
+    }
+
+    // MARK: - Crop & Combine flow
+
+    /// First crop of a combine: grab a region, then open the combine editor with
+    /// it as the left panel. Further panels come in via `cropAnotherPanel`.
+    private func triggerCombine() {
+        dismissMenuIfOpen()
+        guard !isCropping else { return }
+        isCropping = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                let shot = try await ScreenCapturer.captureMainDisplay()
+                let controller = CropSelectionController(image: shot) { [weak self] cropped in
+                    guard let self else { return }
+                    self.cropController = nil
+                    self.isCropping = false
+                    guard let cropped else { return }   // cancelled = no strip started
+                    self.openCombineEditor(firstPanel: cropped)
+                }
+                self.cropController = controller
+                controller.begin()
+            } catch {
+                self.isCropping = false
+                self.showCaptureError(error)
+            }
+        }
+    }
+
+    private func openCombineEditor(firstPanel: CGImage) {
+        let editor = CombineEditorWindowController(
+            firstPanel: firstPanel,
+            saveFolder: Preferences.shared.saveFolderURL,
+            onClose: { [weak self] in self?.combineEditor = nil }
+        )
+        editor.onCropAnother = { [weak self] completion in
+            self?.cropAnotherPanel(completion)
+        }
+        combineEditor = editor
+        NSApp.activate(ignoringOtherApps: true)
+        editor.showWindow(nil)
+        editor.window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// "Crop Again": hide the combine editor (so it isn't in the shot), freeze the
+    /// screen, let the user drag out another region, then restore the editor and
+    /// hand the crop back so it can be appended to the right of the strip.
+    private func cropAnotherPanel(_ completion: @escaping (CGImage?) -> Void) {
+        guard !isCropping else { completion(nil); return }
+        let editorWindow = combineEditor?.window
+        editorWindow?.orderOut(nil)
+        isCropping = true
+        Task { @MainActor [weak self] in
+            guard let self else { completion(nil); return }
+            do {
+                // Give the window server a beat to actually remove the editor
+                // before we capture, so it can't sneak into the screenshot.
+                try await Task.sleep(nanoseconds: 120_000_000)
+                let shot = try await ScreenCapturer.captureMainDisplay()
+                let controller = CropSelectionController(image: shot) { [weak self] cropped in
+                    guard let self else { return }
+                    self.cropController = nil
+                    self.isCropping = false
+                    NSApp.activate(ignoringOtherApps: true)
+                    editorWindow?.makeKeyAndOrderFront(nil)
+                    completion(cropped)
+                }
+                self.cropController = controller
+                controller.begin()
+            } catch {
+                self.isCropping = false
+                NSApp.activate(ignoringOtherApps: true)
+                editorWindow?.makeKeyAndOrderFront(nil)
+                self.showCaptureError(error)
+                completion(nil)
             }
         }
     }
